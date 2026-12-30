@@ -110,7 +110,7 @@ jobs:
           java-version: ${{ inputs.java_version }}
       -
         name: Set up ANT
-        uses: cedx/setup-ant@da941eb444b657ea183d731ba96e59ec26411014 # v6.3.0
+        uses: cedx/setup-ant@9b6a5137b980b74782d23efc7b46cb9099dbbc60 # v7.1.0
         with:
           version: "=${{ inputs.ant_version }}"
       -
