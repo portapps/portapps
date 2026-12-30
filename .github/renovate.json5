@@ -5,7 +5,7 @@
     "helpers:pinGitHubActionDigestsToSemver",
     "helpers:githubDigestChangelogs"
   ],
-  "enabledManagers": ["gomod", "github-actions"],
+  "enabledManagers": ["gomod", "github-actions", "custom.regex"],
   "postUpdateOptions": ["gomodTidy", "gomodUpdateImportPaths"],
   "prHourlyLimit": 0,
   "minimumReleaseAge": "2 days",
@@ -17,6 +17,15 @@
   "labels": [":game_die: dependencies", ":robot: bot"],
   "semanticCommits": "disabled",
   "commitMessagePrefix": "deps{{#if isVulnerabilityAlert}}(security){{/if}}:",
+  "customManagers": [
+    {
+      "customType": "regex",
+      "managerFilePatterns": [".github/workflows/test.yml"],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+) versioning=(?<versioning>\\S+)\\s+GO_VERSION: \"(?<currentValue>\\d+\\.\\d+)\""
+      ]
+    }
+  ],
   "packageRules": [
     {
       "matchManagers": ["gomod"],
@@ -25,6 +34,16 @@
     {
       "matchFileNames": [".github/workflows/**"],
       "commitMessagePrefix": "deps(ci{{#if isVulnerabilityAlert}},security{{/if}}):"
+    },
+    {
+      "matchDatasources": ["golang-version"],
+      "groupName": "Go version",
+      "allowedVersions": "/^\\d+\\.\\d+\\.0$/",
+      "commitMessagePrefix": "deps(go{{#if isVulnerabilityAlert}},security{{/if}}):"
+    },
+    {
+      "matchDepTypes": ["golang"],
+      "rangeStrategy": "bump"
     },
     {
       "matchUpdateTypes": ["major", "minor", "patch"],

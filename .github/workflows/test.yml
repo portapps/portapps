@@ -16,6 +16,8 @@ on:
   pull_request:
 
 env:
+  # renovate: datasource=golang-version depName=go versioning=npm
+  GO_VERSION: "1.26"
   # don't auto-upgrade the gotoolchain
   # https://github.com/docker-library/golang/issues/472
   GOTOOLCHAIN: local
@@ -31,7 +33,7 @@ jobs:
         name: Set up Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version: "1.26"
+          go-version: "${{ env.GO_VERSION }}"
       -
         name: Go mod
         run: |
