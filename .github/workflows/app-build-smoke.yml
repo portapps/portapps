@@ -1,0 +1,37 @@
+name: app-build-smoke
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - 'master'
+  pull_request:
+
+jobs:
+  smoke:
+    name: smoke (${{ matrix.app }})
+    strategy:
+      fail-fast: false
+      matrix:
+        # Pin one app per packaging format to isolate changes in the core.
+        include:
+          - app: vlc-portable # Archive
+            ref: 8ad8a3d8d7fe47a188544d9be5f5b4b8203dc0e0
+          - app: transmission-portable # MSI
+            ref: 509bb939709fa522cd02ee3c110db62263e262fb
+          - app: innosetup-portable # Inno Setup
+            ref: 3c422742b133040198d79d009a2332baef6abe87
+          - app: element-portable # Electron
+            ref: 857ed4edb2a23d34f9b7d7d837c46ba97d074bfb
+    uses: ./.github/workflows/app-build.yml
+    with:
+      smoke: true
+      checkout_repository: portapps/${{ matrix.app }}
+      checkout_ref: ${{ matrix.ref }}
