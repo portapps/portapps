@@ -22,7 +22,7 @@ on:
         required: false
         type: string
         # renovate: datasource=maven depName=ant packageName=org.apache.ant:ant versioning=maven
-        default: '1.10.16'
+        default: '1.10.18'
       java_tool_options:
         required: false
         type: string
