@@ -17,7 +17,7 @@ on:
         required: false
         type: string
         # renovate: datasource=java-version depName=java packageName=java-jdk versioning=semver-coerced
-        default: '11'
+        default: '25'
       ant_version:
         required: false
         type: string
