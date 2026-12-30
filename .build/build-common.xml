@@ -29,15 +29,6 @@
   <property name="tmp.path" value="${bin.path}\tmp"/>
 
   <!-- Functions -->
-  <scriptdef name="randomstring" language="javascript">
-    <attribute name="property"/>
-    <![CDATA[
-    var SecureRandom = java.security.SecureRandom;
-    var BigInteger = java.math.BigInteger;
-    project.setProperty(attributes.get("property"), new BigInteger(130, new SecureRandom()).toString(32));
-    ]]>
-  </scriptdef>
-
   <macrodef name="coreversion">
     <attribute name="path"/>
     <attribute name="prop"/>
