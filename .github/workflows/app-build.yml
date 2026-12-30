@@ -1,0 +1,197 @@
+name: app-build
+
+on:
+  workflow_call:
+    inputs:
+      go_version:
+        required: false
+        type: string
+        # renovate: datasource=golang-version depName=go versioning=npm
+        default: '1.27'
+      node_version:
+        required: false
+        type: string
+        # renovate: datasource=node-version depName=node versioning=node
+        default: '20'
+      java_version:
+        required: false
+        type: string
+        # renovate: datasource=java-version depName=java packageName=java-jdk versioning=npm
+        default: '11'
+      ant_version:
+        required: false
+        type: string
+        # renovate: datasource=maven depName=ant packageName=org.apache.ant:ant versioning=maven
+        default: '1.10.16'
+      java_tool_options:
+        required: false
+        type: string
+        default: '-Dfile.encoding=UTF8'
+      smoke:
+        type: boolean
+        default: false
+      checkout_repository:
+        required: false
+        type: string
+        default: ''
+      checkout_ref:
+        required: false
+        type: string
+        default: ''
+
+env:
+  # don't auto-upgrade the gotoolchain
+  # https://github.com/docker-library/golang/issues/472
+  GOTOOLCHAIN: local
+
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: ${{ inputs.smoke && 30 || 360 }}
+    permissions:
+      contents: read
+    env:
+      PORTAPPS_DIR: ./.portapps
+      JAVA_TOOL_OPTIONS: ${{ inputs.java_tool_options }}
+    steps:
+      -
+        name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ inputs.checkout_repository || github.repository }}
+          ref: ${{ inputs.checkout_ref }}
+          persist-credentials: false
+      -
+        name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ inputs.go_version }}
+          cache: ${{ !inputs.smoke }}
+          check-latest: ${{ inputs.smoke }}
+      -
+        name: Read core version
+        if: ${{ !inputs.smoke }}
+        id: portapps
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const {stdout} = await exec.getExecOutput('go', ['mod', 'edit', '-json'], {silent: true});
+            const {Require} = JSON.parse(stdout);
+            const portapps = Require?.find(mod => /^github\.com\/portapps\/portapps(?:\/v\d+)?$/.test(mod.Path));
+            if (!portapps) {
+              core.setFailed('Missing Portapps dependency in go.mod');
+              return;
+            }
+            core.setOutput('version', portapps.Version);
+      -
+        name: Checkout core
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ inputs.smoke && github.repository || 'portapps/portapps' }}
+          ref: ${{ inputs.smoke && github.sha || steps.portapps.outputs.version }}
+          persist-credentials: false
+          path: ${{ env.PORTAPPS_DIR }}
+      -
+        name: Configure Go paths
+        shell: bash
+        run: |
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+          echo "$(go env GOPATH)/bin/windows_386" >> "$GITHUB_PATH"
+      -
+        name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ inputs.node_version }}
+      -
+        name: Set up Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: ${{ inputs.java_version }}
+      -
+        name: Set up ANT
+        uses: cedx/setup-ant@da941eb444b657ea183d731ba96e59ec26411014 # v6.3.0
+        with:
+          version: "=${{ inputs.ant_version }}"
+      -
+        name: Java version
+        run: |
+          java -XshowSettings:properties -version
+      -
+        name: ANT version
+        run: |
+          ant -version
+      -
+        name: Node version
+        run: |
+          node --version
+      -
+        name: Cache Portapps tools
+        if: ${{ !inputs.smoke }}
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.PORTAPPS_DIR }}/bin
+          key: portapps-tools-${{ steps.portapps.outputs.version }}
+      -
+        name: Build
+        shell: bash
+        env:
+          SMOKE: ${{ inputs.smoke }}
+        run: |
+          args=()
+          if [[ "$SMOKE" == true ]]; then
+            go work init . "$PORTAPPS_DIR"
+            args=(-Dpapp.upx=true -Delectron.extract.appasar=true)
+          fi
+          ant release -Dcore.dir="$PORTAPPS_DIR" "${args[@]}"
+      -
+        name: Verify release files
+        if: inputs.smoke
+        working-directory: bin/release
+        shell: bash
+        run: |
+          test -s *-portable-win64.exe
+          test -s *-portable-win64-*.7z
+          test -s *-portable-win64-*-setup.exe
+          sha256sum --check checksums.txt
+      -
+        name: Upload assets
+        if: ${{ !inputs.smoke }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.event.repository.name }}
+          path: bin/release/*
+
+  release:
+    if: ${{ !inputs.smoke }}
+    runs-on: ubuntu-26.04
+    needs:
+      - build
+    steps:
+      -
+        name: Prepare
+        run: |
+          if [[ $GITHUB_REF == refs/tags/* ]]; then
+            echo "GIT_TAGNAME=${GITHUB_REF#refs/tags/}" >> $GITHUB_ENV
+          fi
+      -
+        name: Download assets
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ github.event.repository.name }}
+          path: ./bin/release
+      -
+        name: List artifacts
+        run: |
+          tree -nh ./bin/release
+      -
+        name: GitHub Release
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+        if: startsWith(github.ref, 'refs/tags/')
+        with:
+          draft: true
+          files: |
+            bin/release/*
+          name: ${{ env.GIT_TAGNAME }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}

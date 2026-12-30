@@ -1,4 +1,9 @@
 # https://docs.zizmor.sh/configuration/
 rules:
+  # The caller grants the reusable workflow permission to create releases.
+  excessive-permissions:
+    ignore:
+      - app-build.yml
+
   secrets-outside-env:
     disable: true

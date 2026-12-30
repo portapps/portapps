@@ -51,13 +51,18 @@
     },
     {
       "customType": "regex",
-      "managerFilePatterns": [".github/workflows/test.yml"],
+      "managerFilePatterns": [".github/workflows/app-build.yml", ".github/workflows/test.yml"],
       "matchStrings": [
-        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+) versioning=(?<versioning>\\S+)\\s+GO_VERSION: \"(?<currentValue>\\d+\\.\\d+)\""
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)(?: packageName=(?<packageName>\\S+))? versioning=(?<versioning>\\S+)\\s+(?:default|GO_VERSION): ['\"](?<currentValue>[^'\"]+)['\"]"
       ]
     }
   ],
   "packageRules": [
+    {
+      "matchDatasources": ["java-version"],
+      // Adoptium supplies no release timestamps.
+      "minimumReleaseAge": null
+    },
     {
       // Portapps publishes mirrored tools as prereleases under tool/ tags.
       "matchPackageNames": ["portapps/portapps"],
