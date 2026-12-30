@@ -110,9 +110,57 @@ jobs:
           java-version: ${{ inputs.java_version }}
       -
         name: Set up ANT
-        uses: cedx/setup-ant@9b6a5137b980b74782d23efc7b46cb9099dbbc60 # v7.1.0
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          ANT_VERSION: ${{ inputs.ant_version }}
         with:
-          version: "=${{ inputs.ant_version }}"
+          script: |
+            const crypto = require('node:crypto');
+            const fs = require('node:fs/promises');
+            const path = require('node:path');
+
+            const {ANT_VERSION: version, RUNNER_TEMP: temp} = process.env;
+            if (!/^\d+\.\d+\.\d+$/.test(version)) {
+              return core.setFailed('Expected ant_version in x.y.z format');
+            }
+
+            const name = `apache-ant-${version}`;
+            const file = `${name}-bin.zip`;
+            async function downloadAnt(base) {
+              const url = `${base}/ant/binaries/${file}`;
+              core.info(`Downloading ${url}`);
+              try {
+                const checksum = await fetch(`${url}.sha512`, {signal: AbortSignal.timeout(60000)});
+                if (!checksum.ok) return {error: `HTTP ${checksum.status} for ${url}.sha512`};
+                const expected = (await checksum.text()).trim().split(/\s+/)[0];
+                const response = await fetch(url, {signal: AbortSignal.timeout(60000)});
+                if (!response.ok) return {error: `HTTP ${response.status} for ${url}`};
+                return {expected, data: await response.bytes()};
+              } catch (err) {
+                return {error: `${url}: ${err.cause?.message || err.message}`};
+              }
+            }
+
+            let result = await downloadAnt('https://downloads.apache.org');
+            if (result.error) {
+              core.warning(`${result.error}. Trying the Apache archive.`);
+              result = await downloadAnt('https://archive.apache.org/dist');
+              if (result.error) return core.setFailed(result.error);
+            }
+            if (crypto.hash('sha512', result.data) !== result.expected) {
+              return core.setFailed(`SHA-512 mismatch for ${file}`);
+            }
+            try {
+              const zip = path.join(temp, file);
+              await fs.writeFile(zip, result.data);
+              await exec.exec('tar.exe', ['-xf', zip, '-C', temp]);
+            } catch (err) {
+              return core.setFailed(`Failed to install ${file}: ${err.message}`);
+            }
+
+            const home = path.join(temp, name);
+            core.exportVariable('ANT_HOME', home);
+            core.addPath(path.join(home, 'bin'));
       -
         name: Java version
         run: |
