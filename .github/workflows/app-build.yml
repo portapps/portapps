@@ -12,7 +12,7 @@ on:
         required: false
         type: string
         # renovate: datasource=node-version depName=node versioning=node
-        default: '20'
+        default: '26'
       java_version:
         required: false
         type: string
