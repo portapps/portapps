@@ -17,7 +17,7 @@ on:
 
 env:
   # renovate: datasource=golang-version depName=go versioning=npm
-  GO_VERSION: "1.26"
+  GO_VERSION: "1.27"
   # don't auto-upgrade the gotoolchain
   # https://github.com/docker-library/golang/issues/472
   GOTOOLCHAIN: local
