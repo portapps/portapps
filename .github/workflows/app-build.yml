@@ -17,7 +17,7 @@ on:
         required: false
         type: string
         # renovate: datasource=java-version depName=java packageName=java-jdk versioning=npm
-        default: '11'
+        default: '11.0.33+100000001'
       ant_version:
         required: false
         type: string
