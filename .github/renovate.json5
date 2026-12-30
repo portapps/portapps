@@ -60,6 +60,7 @@
   "packageRules": [
     {
       "matchDatasources": ["java-version"],
+      "extractVersion": "^(?<version>\\d+)",
       // Adoptium supplies no release timestamps.
       "minimumReleaseAge": null
     },

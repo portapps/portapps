@@ -16,7 +16,7 @@ on:
       java_version:
         required: false
         type: string
-        # renovate: datasource=java-version depName=java packageName=java-jdk versioning=npm
+        # renovate: datasource=java-version depName=java packageName=java-jdk versioning=semver-coerced
         default: '11'
       ant_version:
         required: false
@@ -67,7 +67,7 @@ jobs:
         with:
           go-version: ${{ inputs.go_version }}
           cache: ${{ !inputs.smoke }}
-          check-latest: ${{ inputs.smoke }}
+          check-latest: true
       -
         name: Read core version
         if: ${{ !inputs.smoke }}
