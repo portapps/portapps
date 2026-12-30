@@ -21,7 +21,8 @@
   <property file="${build.basedir}\build-app.properties"/>
 
   <target name="release.app" depends="init">
-    <randomstring property="app.buildid"/>
+    <tempfile property="app.buildfile" destdir="${tmp.path}" prefix="build-"/>
+    <basename property="app.buildid" file="${app.buildfile}"/>
     <echo message="Generated build id: ${app.buildid}"/>
     <if>
       <not><equals arg1="${atf.win3264.url}" arg2=""/></not>
