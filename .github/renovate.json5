@@ -20,6 +20,37 @@
   "customManagers": [
     {
       "customType": "regex",
+      "managerFilePatterns": [".build/libs/*.properties"],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>\\S+) packageName=(?<packageName>\\S+)(?: extractVersion=(?<extractVersion>\\S+))?(?: versioning=(?<versioning>\\S+))?\\s+(?<depName>\\w+)\\.version = (?<currentValue>\\S+)"
+      ]
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [".build/libs/7zip.properties"],
+      "matchStrings": [
+        "(?<depName>7zip(?:extra)?)\\.version = \\d{2}\\.\\d{2}\\s+\\w+\\.url = \\S+tool%2F7z(?<currentValue>\\d{4})[^\r\n]*"
+      ],
+      "datasourceTemplate": "github-releases",
+      "packageNameTemplate": "portapps/portapps",
+      "extractVersionTemplate": "^tool/7z(?<version>[0-9]{4}){{#if (equals depName '7zipextra')}}-extra{{/if}}$",
+      "versioningTemplate": "regex:^(?<major>\\d{2})(?<minor>\\d{2})$",
+      "autoReplaceStringTemplate": "{{{replace currentValue newValue (replace '[0-9]{2}[.][0-9]{2}' (replace '^(..)' '$1.' newValue) replaceString)}}}"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [".build/libs/innosetup.properties"],
+      "matchStrings": ["innosetup\\.version = (?<currentValue>\\S+)"],
+      "datasourceTemplate": "github-releases",
+      "depNameTemplate": "innosetup",
+      "packageNameTemplate": "jrsoftware/issrc",
+      "extractVersionTemplate": "^is-(?<version>\\d+_\\d+_\\d+)$",
+      "versioningTemplate": "regex:^(?<major>\\d+)_(?<minor>\\d+)_(?<patch>\\d+)$",
+      "currentValueTemplate": "{{{replace '[.]' '_' currentValue}}}",
+      "autoReplaceStringTemplate": "innosetup.version = {{{replace '_' '.' newValue}}}"
+    },
+    {
+      "customType": "regex",
       "managerFilePatterns": [".github/workflows/test.yml"],
       "matchStrings": [
         "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+) versioning=(?<versioning>\\S+)\\s+GO_VERSION: \"(?<currentValue>\\d+\\.\\d+)\""
@@ -27,6 +58,16 @@
     }
   ],
   "packageRules": [
+    {
+      // Portapps publishes mirrored tools as prereleases under tool/ tags.
+      "matchPackageNames": ["portapps/portapps"],
+      "matchDatasources": ["github-releases"],
+      "ignoreUnstable": false
+    },
+    {
+      "matchFileNames": [".build/libs/*.properties"],
+      "commitMessagePrefix": "deps(build{{#if isVulnerabilityAlert}},security{{/if}}):"
+    },
     {
       "matchManagers": ["gomod"],
       "commitMessagePrefix": "deps(go{{#if isVulnerabilityAlert}},security{{/if}}):"
