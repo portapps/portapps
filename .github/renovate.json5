@@ -97,6 +97,10 @@
       "commitMessageAction": "bump",
       "commitMessageTopic": "{{{depName}}}",
       "commitMessageExtra": "from {{{replace '^v' '' currentValue}}} to {{{replace '^v' '' newValue}}}"
+    },
+    {
+      "matchPackageNames": ["jrsoftware/issrc"],
+      "commitMessageExtra": "from {{{replace '_' '.' currentValue}}} to {{{replace '_' '.' newValue}}}"
     }
   ]
 }
